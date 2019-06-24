@@ -33,7 +33,8 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 Code：
 
 <img src="./images/example-of-compressor.png">
-
+ 
+ 
 如上图所示，初始化compressor的输入，origin_net(torch.nn.Module)是原始网络，trainloader(torch.utils.data.DataLoader)装载训练net的train数据，valloader(torch.utils.data.DataLoader)是测试net的test数据，trainset_ratio是压缩使用的训练数据的比例，compress_ratio是每一个卷积层压缩的计算量的比例，sampled_pixels_per_img是每层卷积层输入数据采样的像素数量，checkpointfolder是输出数据的目录，device指定原始网络和压缩网络所在的设备，accuracy_first是压缩过程中是否关注精度，accuracy_threshold代表关注精度的阈值。
 
 对于低秩分解，nonlinear_case参数代表使用线性模式还是非线性模式。
