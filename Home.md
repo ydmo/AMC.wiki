@@ -1,4 +1,5 @@
-# 模型自动压缩工具——AMC
+# 模型自动压缩起（AMC）使用说明
+
 
 ## 1. 介绍
 模型自动压缩器（[Auto Model Compressor, AMC](https://git.yy.com/moyuda/autocompress/tree/autocompress-feature-0.0.2)）是基于[Pytorch](https://github.com/pytorch/pytorch)开发的，用于压缩深度神经网络计算量（浮点型乘加计算次数，Floating-Point-Fused-Multiply-Adds）的框架（[暂内部开源]()）。
@@ -14,6 +15,7 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 
 - 实用工具集（Utils）：包含大量方便获取Pytorch神经网络图信息、计算量等有用信息的实现。包含解析Pytorch模型并生成部署框架Venus所需二进制文件的实现。包括一些基础类定义。
 
+
 ## 2. 压缩大致流程
 给定有一个已训练好的原始模型，使用Utils提供的工具把模型解析成特定特定类：class ReconstructedNetwork(nn.Module)。
 
@@ -27,8 +29,18 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 <img src="./images/flow.png">
 
 
-
 ## 3. 如何使用数学压缩器？
+Code：
+
+<img src="./images/example-of-compressor.png">
+
+如上图所示，初始化compressor的输入，origin_net(torch.nn.Module)是原始网络，trainloader(torch.utils.data.DataLoader)装载训练net的train数据，valloader(torch.utils.data.DataLoader)是测试net的test数据，trainset_ratio是压缩使用的训练数据的比例，compress_ratio是每一个卷积层压缩的计算量的比例，sampled_pixels_per_img是每层卷积层输入数据采样的像素数量，checkpointfolder是输出数据的目录，device指定原始网络和压缩网络所在的设备，accuracy_first是压缩过程中是否关注精度，accuracy_threshold代表关注精度的阈值。
+
+对于低秩分解，nonlinear_case参数代表使用线性模式还是非线性模式。
+
+对于通道剪枝，lars_alpha_init代表LARS解LASSO问题时的惩罚因子的初值。
+
+调用compress()方法，直接压缩，压缩后的网络(torch.nn.Module)放到class.compressed_net中。
 
 ## 4. 如何自定义训练器？
 
