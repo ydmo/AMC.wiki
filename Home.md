@@ -13,6 +13,13 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 - 实用工具集（Utils）：包含大量方便获取Pytorch神经网络图信息、计算量等有用信息的实现。包含解析Pytorch模型并生成部署框架Venus所需二进制文件的实现。包括一些基础类定义。
 
 ## 2. 压缩大致流程
+给定有一个已训练好的原始模型，使用Utils提供的工具把模型解析成特定特定类：class ReconstructedNetwork(nn.Module)。
+
+- Step 1：使用数学压缩器，对原始网络进行压缩，生成“压缩网络（Compressed Network）”。
+
+- Step 2：压缩网络提供了一个非常好的初值，使用训练器对压缩网络进行再训练，得到一个“再训练网络（Retrained Network）”
+
+把再训练网络作为原始网络，可以循环Step 1和Step 2进行交替迭代。最终得到一个在计算量和效果平衡的最优网络。利用Utils提供的工具，直接转换该最优到.vnmodel二进制文件，用于三端的部署。
 
 ## 3. 如何使用数学压缩器？
 
