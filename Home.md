@@ -34,7 +34,7 @@ Code：
 
 <img src="./images/example-of-compressor.png">
  
- 
+
 如上图所示，初始化compressor的输入，origin_net(torch.nn.Module)是原始网络，trainloader(torch.utils.data.DataLoader)装载训练net的train数据，valloader(torch.utils.data.DataLoader)是测试net的test数据，trainset_ratio是压缩使用的训练数据的比例，compress_ratio是每一个卷积层压缩的计算量的比例，sampled_pixels_per_img是每层卷积层输入数据采样的像素数量，checkpointfolder是输出数据的目录，device指定原始网络和压缩网络所在的设备，accuracy_first是压缩过程中是否关注精度，accuracy_threshold代表关注精度的阈值。
 
 对于低秩分解，nonlinear_case参数代表使用线性模式还是非线性模式。
@@ -45,7 +45,14 @@ Code：
 
 ## 4. 如何自定义训练器？
 
-## 5. 如何把压缩后的模型使用Venus部署到三端（Windows/Andoird/iOS）？
+AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练任务，通过自定义该固定训练任务中的某些步骤，来自定义某个网络的训练。一般来说，用户设计好Pytorch的神经网络（nn.Module）后，再自定义以下几个步骤，几乎可以实现所有情况的训练任务：
+- 1）封装训练/测试用的数据与标签为torch.utils.data.DataLoader；
+- 2）封装Loss-Function为criterion(torch.nn.Module);
+- 3）如何从torch.utils.data.DataLoader的遍历枚举中获得criterion的predict输入。
+- 4）定义训练优化器Optimizer（nn.optim）和学习率调度器scheduler（nn.optim.lr_scheduler）。
+
+
+## 5. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
 
 ## 6. 参考文献
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
