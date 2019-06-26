@@ -19,7 +19,7 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 ## 2. 压缩大致流程
 给定有一个已训练好的原始模型，使用Utils提供的工具把模型解析成特定特定类：class ReconstructedNetwork(nn.Module)。
 
-- Step 1：使用数学压缩器，对原始网络进行压缩，生成“压缩网络（Compressed Network）”。
+- Step 1：使用数学压缩器，对原始网络（Origin Network）进行压缩，生成“压缩网络（Compressed Network）”。
 
 - Step 2：压缩网络提供了一个非常好的初值，使用训练器对压缩网络进行再训练，得到一个“再训练网络（Retrained Network）”
 
@@ -28,8 +28,12 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 具体流程如下图：
 <img src="./images/flow.png">
 
+## 3. 如何获得一个神经网络的图信息？
 
-## 3. 如何使用数学压缩器？
+
+
+
+## 4. 如何使用数学压缩器？
 Code：
 
 <img src="./images/example-of-compressor.png">
@@ -43,18 +47,25 @@ Code：
 
 调用compress()方法，直接压缩，压缩后的网络(torch.nn.Module)放到class.compressed_net中。
 
-## 4. 如何自定义训练器？
+## 5. 如何自定义训练器？
+熟悉Pytorch的用户，可以快速地自定义自己需要的训练任务。然而每个训练任务的代码，很大一部分都是重复的。例如，Pytorch神经网络的训练任务，其实是一个非常固定的过程。用户使用数学压缩器的对原始网络（Origin Network）进行压缩后，如何用尽量少的代码，简单、快速、清晰地自定义一个训练任务，用于重训练压缩网络（Compressed Network），是一个值得考究的问题。使用AMC的训练器（Trainer），可以完成上述任务。另外，AMC的训练器集成了[tensorboardx](https://github.com/lanpa/tensorboardX)的调用，方便用户实时观察和记录训练过程的数据变化。
 
 AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练任务，通过自定义该固定训练任务中的某些步骤，来自定义某个网络的训练。一般来说，用户设计好Pytorch的神经网络（nn.Module）后，再自定义以下几个步骤，几乎可以实现所有情况的训练任务：
 - 1）封装训练/测试用的数据与标签为torch.utils.data.DataLoader；
 - 2）封装Loss-Function为criterion(torch.nn.Module);
-- 3）如何从torch.utils.data.DataLoader的遍历枚举中获得criterion的predict输入。
+- 3）如何从torch.utils.data.DataLoader的遍历枚举中获得criterion的输入。
 - 4）定义训练优化器Optimizer（nn.optim）和学习率调度器scheduler（nn.optim.lr_scheduler）。
 
+根据上述步骤，以自定义一个分类任务训练器为例子，说明如何自定义一个训练器，Code如下：
 
-## 5. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
 
-## 6. 参考文献
+
+
+
+
+## 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
+
+## x. 参考文献
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
 - [[2] Zhang X, Zou J, He K, et al. Accelerating very deep convolutional networks for classification and detection[J]. IEEE transactions on pattern analysis and machine intelligence, 2015, 38(10): 1943-1955.](https://ieeexplore.ieee.org/abstract/document/7332968)
 - [[3] Lillicrap T P, Hunt J J, Pritzel A, et al. Continuous control with deep reinforcement learning (2015)[J]. arXiv preprint arXiv:1509.02971, 2016.](https://arxiv.org/abs/1509.02971)
