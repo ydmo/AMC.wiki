@@ -33,7 +33,7 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 
 ## 4. 如何使用数学压缩器？
 
-Code：
+Code-2：
 
     if compress_algorithm=='lowrankdecomposition':
         if args.verbose:
@@ -81,7 +81,7 @@ Code：
     compressed_net = ca.compressed_net
  
 
-如上图所示，初始化compressor的输入，origin_net(torch.nn.Module)是原始网络，trainloader(torch.utils.data.DataLoader)装载训练net的train数据，valloader(torch.utils.data.DataLoader)是测试net的test数据，trainset_ratio是压缩使用的训练数据的比例，compress_ratio是每一个卷积层压缩的计算量的比例，sampled_pixels_per_img是每层卷积层输入数据采样的像素数量，checkpointfolder是输出数据的目录，device指定原始网络和压缩网络所在的设备，accuracy_first是压缩过程中是否关注精度，accuracy_threshold代表关注精度的阈值。
+如Code-2所示，初始化compressor的输入，origin_net(torch.nn.Module)是原始网络，trainloader(torch.utils.data.DataLoader)装载训练net的train数据，valloader(torch.utils.data.DataLoader)是测试net的test数据，trainset_ratio是压缩使用的训练数据的比例，compress_ratio是每一个卷积层压缩的计算量的比例，sampled_pixels_per_img是每层卷积层输入数据采样的像素数量，checkpointfolder是输出数据的目录，device指定原始网络和压缩网络所在的设备，accuracy_first是压缩过程中是否关注精度，accuracy_threshold代表关注精度的阈值。
 
 对于低秩分解，nonlinear_case参数代表使用线性模式还是非线性模式。
 
@@ -90,7 +90,7 @@ Code：
 调用compress()方法，直接压缩，压缩后的网络(torch.nn.Module)放到class.compressed_net中。
 
 ## 5. 如何自定义训练器？
-熟悉Pytorch的用户，可以快速地自定义自己需要的训练任务。然而每个训练任务的代码，很大一部分都是重复的。例如，Pytorch神经网络的训练任务，其实是一个非常固定的过程。用户使用数学压缩器的对原始网络（Origin Network）进行压缩后，如何用尽量少的代码，简单、快速、清晰地自定义一个训练任务，用于重训练压缩网络（Compressed Network），是一个值得考究的问题。使用AMC的训练器（Trainer），可以完成上述任务。另外，AMC的训练器集成了[tensorboardx](https://github.com/lanpa/tensorboardX)的调用，方便用户实时观察和记录训练过程的数据变化。
+熟悉Pytorch的用户，可以快速地自定义自己需要的训练任务。然而每个训练任务的代码，很大一部分都是重复的。例如，Pytorch神经网络的训练任务，其实是一个非常固定的过程。用户使用数学压缩器的对原始网络（Origin Network）进行压缩后，如何用尽量少的代码，简单、快速、清晰地自定义一个训练任务，用于重训练压缩网络（Compressed Network），是一个值得考究的问题。使用AMC的训练器（Trainer），可以完成上述任务。另外，AMC的训练器集成了[tensorboardx](https://github.com/lanpa/tensorboardX)的调用，方便用户实时观察和记录训练过程的数据变化。_PS:tensorboardx的使用可以参照[tensorboardx中文文档](https://tensorboardx.readthedocs.io/en/latest/tutorial_zh.html)。_
 
 AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练任务，通过自定义该固定训练任务中的某些步骤，来自定义某个网络的训练。一般来说，用户设计好Pytorch的神经网络（nn.Module）后，再自定义以下几个步骤，几乎可以实现所有情况的训练任务：
 - 1）封装训练/测试用的数据与标签为torch.utils.data.DataLoader；
@@ -98,7 +98,9 @@ AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练
 - 3）如何从torch.utils.data.DataLoader的遍历枚举中获得criterion的输入。
 - 4）定义训练优化器Optimizer（nn.optim）和学习率调度器scheduler（nn.optim.lr_scheduler）。
 
-根据上述步骤，以自定义一个分类任务训练器为例子，说明如何自定义一个训练器，Code如下：
+根据上述步骤，以自定义一个分类任务训练器为例子，说明如何自定义一个训练器:
+
+Code-3：
 
     import torch
     import torch.nn as nn
@@ -252,7 +254,7 @@ AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练
             )
         trainer.__run__(stop_lr = 1e-6)
 
-自定义一个名为CIFAR10Trainer（继承BaseTrainer）的类，重载（overload）了以下函数：
+上述Code-3自定义了一个名为CIFAR10Trainer（继承BaseTrainer）的类，并重载（overload）了以下函数：
 
 - __get_val_batch_preds__： 此函数的输入参数“batch_val_data”表示valloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从batch_val_data挑选输入数据，并输入神经网络进行前向运算，最终返回计算val-loss时所需的Prediction数据。
 - __get_val_losses__：此函数的输入参数“batch_preds”表示__get_val_batch_preds__函数返回的prediction数据，而“batch_val_data”表示valloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从两个输入数据产生loss，并返回一个字典，字典必须包含一个键为‘total_loss'的loss。
@@ -264,7 +266,7 @@ AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练
 
 _PS：如果需要输入一些自定义的参数，可以通过两种方式：_
 - 创建CIFAR10Trainer对象时，输入additional_args（一个带有自定义属性的类）
-- 参照上述code，__run__函数调用时，以格式“<参数名>=<参数值>”的方式输入参数，然后在自定义函数里（如__if_stop_trainning__函数），用“kwargs[“<参数名>”]”获得自定义参数的值。
+- 参照上述Code-3，__run__函数调用时，以格式“<参数名>=<参数值>”的方式输入参数，然后在自定义函数里（如__if_stop_trainning__函数），用“kwargs[“<参数名>”]”获得自定义参数的值。
 
 
 ## 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
