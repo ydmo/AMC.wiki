@@ -34,7 +34,50 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 ## 4. 如何使用数学压缩器？
 Code：
 
-<img src="./images/example-of-compressor.png">
+    if compress_algorithm=='lowrankdecomposition':
+        if args.verbose:
+            print("Using Low-Rank Decomposition Algorithom to compress.\n")
+        ca = LowRankDecompostion(
+                origin_net              = net, 
+                trainloader             = trainloader, 
+                valloader               = valloader,
+                trainset_ratio          = args.compress_trainset_ratio, 
+                sampled_pixels_per_img  = args.compress_sampled_pixels_per_img,
+                compress_ratio          = args.compress_ratios, 
+                checkpointfolder        = args.checkpoint_folder, 
+                device                  = device, 
+                verbose                 = args.verbose,
+                drawgraph               = args.compress_draw_graph,
+                accuracy_first          = True if args.compress_acc_thresh > 0 else False,
+                accuracy_threshold      = args.compress_acc_thresh,
+                nonlinear_case          = args.compress_nonlinear_case,
+                args                    = args
+                )
+    elif compress_algorithm=='channelprunning':
+        if args.verbose:
+            print("Using Channel Prunning Algorithom to compress.\n")
+        ca = ChannelPrunning(
+            origin_net              = net,                                 
+            trainloader             = trainloader,
+            valloader               = valloader,
+            trainset_ratio          = args.compress_trainset_ratio, 
+            sampled_pixels_per_img  = args.compress_sampled_pixels_per_img,
+            compress_ratio          = args.compress_ratios, 
+            checkpointfolder        = args.checkpoint_folder, 
+            device                  = device, 
+            drawgraph               = args.compress_draw_graph,
+            verbose                 = args.verbose,
+            lars_alpha_init         = args.lars_alpha_init,
+            accuracy_first          = True if args.compress_acc_thresh > 0 else False,
+            accuracy_threshold      = args.compress_acc_thresh,
+            args                    = args
+            )
+    else:
+        RuntimeError("""Error, Unknow Compress Algorithm : {}""".format(compress_algorithm))
+    # 
+    origin_net = ca.origin_net
+    ca.compress()
+    compressed_net = ca.compressed_net
  
 
 如上图所示，初始化compressor的输入，origin_net(torch.nn.Module)是原始网络，trainloader(torch.utils.data.DataLoader)装载训练net的train数据，valloader(torch.utils.data.DataLoader)是测试net的test数据，trainset_ratio是压缩使用的训练数据的比例，compress_ratio是每一个卷积层压缩的计算量的比例，sampled_pixels_per_img是每层卷积层输入数据采样的像素数量，checkpointfolder是输出数据的目录，device指定原始网络和压缩网络所在的设备，accuracy_first是压缩过程中是否关注精度，accuracy_threshold代表关注精度的阈值。
