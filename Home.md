@@ -28,7 +28,26 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 具体流程如下图：
 <img src="./images/flow.png">
 
+
 ## 3. 如何获得一个神经网络的图信息？
+ReconstructedNetwork类(继承nn.Module)，核心是一个nn.ModuleDict，并有两个属性：input_nodes和layer_nodes，表示神经网络输入节点的信息，以及神经网络每一层的信息。Code-1演示了如何把一个普通的pytorch神经网络（nn.Module）转为ReconstructedNetwork类。
+
+Code-1：
+    
+    import torch
+    import torch.nn as nn
+    from cifar10.models.resnet import ResNet18
+    from graph import reconstructor
+    network = ResNet18()
+    reconstructor.insertCaptureBoundaryStart(network)
+    oup = network(torch.rand(1, 3, 32, 32))
+    reconstructor.insertCaptureBoundaryEnd()
+    reconstructed_network, graph = reconstructor.getReconstructedNetwork(
+        ifDraw=True, 
+        drawPath=os.path.join('./', "origin_net")
+        )
+
+如Code-1所示，只需要在网络前向过程的前后，插入CaptureBoundary，即可完成神经网络图信息的获取。reconstructed_network是一个ReconstructedNetwork类的对象。
 
 
 ## 4. 如何使用数学压缩器？
@@ -88,6 +107,7 @@ Code-2：
 对于通道剪枝，lars_alpha_init代表LARS解LASSO问题时的惩罚因子的初值。
 
 调用compress()方法，直接压缩，压缩后的网络(torch.nn.Module)放到class.compressed_net中。
+
 
 ## 5. 如何自定义训练器？
 熟悉Pytorch的用户，可以快速地自定义自己需要的训练任务。然而每个训练任务的代码，很大一部分都是重复的。例如，Pytorch神经网络的训练任务，其实是一个非常固定的过程。用户使用数学压缩器的对原始网络（Origin Network）进行压缩后，如何用尽量少的代码，简单、快速、清晰地自定义一个训练任务，用于重训练压缩网络（Compressed Network），是一个值得考究的问题。使用AMC的训练器（Trainer），可以完成上述任务。另外，AMC的训练器集成了[tensorboardx](https://github.com/lanpa/tensorboardX)的调用，方便用户实时观察和记录训练过程的数据变化。_PS:tensorboardx的使用可以参照[tensorboardx中文文档](https://tensorboardx.readthedocs.io/en/latest/tutorial_zh.html)。_
@@ -270,6 +290,7 @@ _PS：如果需要输入一些自定义的参数，可以通过两种方式：_
 
 
 ## 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
+
 
 ## x. 参考文献
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
