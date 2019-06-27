@@ -1,4 +1,4 @@
-# 模型自动压缩起（AMC）使用说明
+# 模型自动压缩器（AMC）使用说明
 
 
 ## 1. 介绍
@@ -339,7 +339,7 @@ _PS：如果需要输入一些自定义的参数，可以通过两种方式：_
 
 - 类方法 ReconstructedNetwork.save(pkl="./path_to_file.pkl")：可以存储为.pkl文件。.pkl可以方便python进行重新加载该网络。
 - 类方法 ReconstructedNetwork.save_to_json(file="./path_to_file.json")：可以导出为.json文件，可读性较强。
-- 类方法 ReconstructedNetwork.save_to_vnmodel(pkl="./path_to_file.vnmodel",model_base_size_hw = (input_image_height, input_image_width), model_id = 0)：可以导出为.vnmodel文件，用于Venus部署到三端。
+- 类方法 ReconstructedNetwork.save_to_vnmodel(pkl = "./path_to_file.vnmodel", model_base_size_hw = (input_image_height, input_image_width), model_id = 0)：可以导出为.vnmodel文件，用于Venus部署到三端。
 
 ## 7. 参考文献
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
