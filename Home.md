@@ -31,8 +31,6 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 ## 3. 如何获得一个神经网络的图信息？
 
 
-
-
 ## 4. 如何使用数学压缩器？
 Code：
 
@@ -58,7 +56,159 @@ AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练
 
 根据上述步骤，以自定义一个分类任务训练器为例子，说明如何自定义一个训练器，Code如下：
 
+    import torch
+    import torch.nn as nn
+    import torch.optim as optim
+    import torch.nn.functional as F
 
+    from trainer.basetrainer import *
+    from trainer.basedistiller import *
+    from utils.compressmethod import showFMLAs
+
+    # <class CIFAR10Trainer>
+    class CIFAR10Trainer(BaseTrainer):
+        
+        # <method: __init__>
+        def __init__(self, 
+            train_loader,  val_loader,  eval_loader, 
+            network, 
+            criterion, optimizer, scheduler, 
+            epochs, 
+            device, tbx_writer, checkpoints_folder, additional_args):
+            super(CIFAR10Trainer, self).__init__(
+                train_loader = train_loader, 
+                val_loader = val_loader, 
+                eval_loader = eval_loader, 
+                network = network, 
+                criterion = criterion, 
+                optimizer = optimizer, 
+                scheduler = scheduler, 
+                epochs = epochs, 
+                device = device, 
+                tbx_writer = tbx_writer, 
+                checkpoints_folder = checkpoints_folder,
+                additional_args = additional_args
+                )
+            pass
+        # <method: __init__>
+        
+        # <method: __get_val_batch_preds__>
+        def __get_val_batch_preds__(self, batch_val_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get val predicts of network"""
+            inputs = batch_val_data[0]
+            if self._device:
+                inputs = inputs.to(self._device)
+            return self._network(inputs)
+        # <method: __get_val_batch_preds__>
+        
+        # <method: __get_val_losses__>
+        def __get_val_losses__(self, batch_preds, batch_val_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get val loss using loss function of network"""
+            batch_val_lables = batch_val_data[1]
+            if self._device:
+                batch_val_lables = batch_val_lables.to(self._device)
+            #   endif
+            loss = self._criterion(batch_preds, batch_val_lables)
+            return {'total_loss': loss}
+        # <method: __get_val_losses__>              
+        
+        # <method: __get_train_batch_preds__>
+        def __get_train_batch_preds__(self, batch_train_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get train predicts of network"""
+            inputs = batch_train_data[0]
+            if self._device:
+                inputs = inputs.to(self._device)
+            return self._network(inputs)
+        # <method: __get_train_batch_preds__>
+        
+        # <method: __get_train_losses__>
+        def __get_train_losses__(self, batch_preds, batch_train_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get training loss using loss function of network"""
+            batch_train_lables = batch_train_data[1]
+            if self._device:
+                batch_train_lables = batch_train_lables.to(self._device)
+            #   endif
+            loss = self._criterion(batch_preds, batch_train_lables)                
+            return {'total_loss': loss}
+        # <method: __get_train_losses__>
+
+        # <method: __if_stop_trainning__>
+        def __if_stop_trainning__(self, *args, **kwargs):
+            for param in self._optimizer.param_groups:
+                lr=param["lr"]
+            #   endfor
+            if lr < kwargs['stop_lr']:
+                return True
+            #   endif
+            return False
+        # <method: __if_stop_trainning__>
+
+    # <class CIFAR10Trainer>
+
+    if __name__ == "__main__":
+        # set argument parser
+        parser = argparse.ArgumentParser(description='Arguments of PyTorch Model Auto Compression in CIFAR-10 Project')
+        parser.add_argument('--run_name', type = str, default = 'run_name')
+        parser.add_argument('--data_path', type = str, default = './path_to_cifar10_data')
+        parser.add_argument('--learning_rate', type = float, default = 1e-2)
+        parser.add_argument('--momentum', type = float, default = 0.9)
+        parser.add_argument('--weight_decay', type = float, default = 5e-4)
+        parser.add_argument('--patience', type = float, default = 15)
+        parser.add_argument('--batch_size', type = int, default = 128)
+        parser.add_argument('--num_workers', type = int, default = 8)
+        parser.add_argument('--checkpoints_folder', type = str, default = "./path_to_checkpoints_folder")
+        parser.add_argument('--gpu', type = int, default = 0)
+        parser.add_argument('--epochs', type = int, default = 1000)
+        args = parser.parse_args()
+        # set torch.utils.data.DataLoader of Train and Val ...
+        transform_train = transforms.Compose([
+            transforms.RandomRotation(degrees=5),
+            transforms.RandomCrop(32, padding=4),  
+            transforms.RandomHorizontalFlip(),  
+            transforms.RandomVerticalFlip(),
+            transforms.ToTensor(),
+            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
+        ])
+        transform_test = transforms.Compose([
+            transforms.ToTensor(),
+            transforms.Normalize((0.4914, 0.4822, 0.4465), (0.2023, 0.1994, 0.2010)),
+        ])
+        trainset = torchvision.datasets.CIFAR10(root=args.data_path, train=True, download=False, transform=transform_train)
+        trainloader = torch.utils.data.DataLoader(trainset, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers)
+        valset = torchvision.datasets.CIFAR10(root=args.data_path, train=False, download=False, transform=transform_test)
+        valloader = torch.utils.data.DataLoader(valset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers)
+        # set criterion ...
+        criterion = nn.CrossEntropyLoss()
+        # set optimizer ... 
+        optimizer = optim.SGD(net.parameters(), lr=args.learning_rate, momentum=args.momentum, weight_decay=args.weight_decay)
+        # set learning rate scheduler ...
+        scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, factor=0.1, threshold=1e-5, patience=args.patience, min_lr=1e-6)
+        # set tensorboardx writer ...
+        tbx_writer = SummaryWriter(log_dir=os.path.join(checkpoints_folder, args.run_name))
+        # set device ...
+        device = """cuda:{}""".format(args.gpu) if torch.cuda.is_available() else 'cpu'
+        # set network ...
+        from cifar10.models.resnet import ResNet18
+        network = ResNet18()
+
+        # new a cifar10 trainer
+        trainer = CIFAR10Trainer(
+            train_loader = trainloader,
+            val_loader = valloader,
+            eval_loader = None,
+            network = network,
+            criterion = criterion,
+            optimizer = optimizer,
+            scheduler = scheduler,
+            epochs = args.epochs,
+            device = device,
+            tbx_writer = tbx_writer,
+            checkpoints_folder = args.checkpoints_folder,
+            additional_args = args
+            )
+        fdtrainer.__run__(stop_lr = 1e-6)
+
+由
 
 
 
