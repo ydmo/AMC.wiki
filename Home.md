@@ -79,19 +79,19 @@ _pythorch原生：_
 - torch.Tensor.reshape
 - torch.Tensor.permute
 - torch.Tensor.squeeze
-- torch.Tensor.__add__
-- torch.Tensor.__iadd__
+- torch.Tensor.\__add__
+- torch.Tensor.\__iadd__
 
 _自定义类型(详情见代码[graph.modules](linkto))：_
 
-- PrunningSampler.__name__
-- TensorSqueeze.__name__
-- TensorTranspose.__name__
-- TensorReshape.__name__
-- Interpolate.__name__
-- ElemAdd.__name__
-- Concatenate.__name__
-- PixelShuffle.__name__
+- PrunningSampler
+- TensorSqueeze
+- TensorTranspose
+- TensorReshape
+- Interpolate
+- ElemAdd
+- Concatenate
+- PixelShuffle
 
 
 ## 4. 如何使用数学压缩器？
