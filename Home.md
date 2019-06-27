@@ -250,16 +250,21 @@ AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练
             checkpoints_folder = args.checkpoints_folder,
             additional_args = args
             )
-        fdtrainer.__run__(stop_lr = 1e-6)
+        trainer.__run__(stop_lr = 1e-6)
 
 自定义一个名为CIFAR10Trainer（继承BaseTrainer）的类，重载（overload）了以下函数：
+
 - __get_val_batch_preds__： 此函数的输入参数“batch_val_data”表示valloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从batch_val_data挑选输入数据，并输入神经网络进行前向运算，最终返回计算val-loss时所需的Prediction数据。
 - __get_val_losses__：此函数的输入参数“batch_preds”表示__get_val_batch_preds__函数返回的prediction数据，而“batch_val_data”表示valloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从两个输入数据产生loss，并返回一个字典，字典必须包含一个键为‘total_loss'的loss。
 - __get_train_batch_preds__：此函数的输入参数“batch_train_data”表示，trainloader每次遍历枚举时，产生的一个batch的数据。此函数定义了如何从batch_train_data挑选输入数据，并输入神经网络进行前向运算，最终返回计算train-loss时所需的Prediction数据。
 - __get_train_losses__：此函数的输入参数“batch_preds”表示__get_train_batch_preds__函数返回的prediction数据，而“batch_train_data”表示trainloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从两个输入数据产生loss，并返回一个字典，字典必须包含一个键为‘total_loss'的loss，用于autograd机制的backward。
 - __if_stop_trainning__：此函数定义了每个epoch的结束时用于判断是否停止训练任务的判断条件。return True，表示终止训练任务，return False，则表示继续训练。
 
+训练时，创建一个CIFAR10Trainer对象，输入自定义的train_loader, val_loader, network, criterion, optimizer, scheduler，然后运行__run__函数，即可开始训练任务。
 
+_PS：如果需要输入一些自定义的参数，可以通过两种方式：_
+- 创建CIFAR10Trainer对象时，输入additional_args（一个带有自定义属性的类）
+- 参照上述code，__run__函数调用时，以格式“<参数名>=<参数值>”的方式输入参数，然后在自定义函数里（如__if_stop_trainning__函数），用“kwargs[“<参数名>”]”获得自定义参数的值。
 
 
 ## 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
