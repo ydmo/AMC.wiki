@@ -49,6 +49,50 @@ Code-1：
 
 如Code-1所示，只需要在网络前向过程的前后，插入CaptureBoundary，即可完成神经网络图信息的获取。reconstructed_network是一个ReconstructedNetwork类的对象。
 
+__注意，现阶段支持以下类型的层（torch.nn.Module)或函数操作：__
+
+_pythorch原生：_
+
+- torch.nn.modules.activation.ReLU
+- torch.nn.modules.activation.ReLU6
+- torch.nn.modules.activation.Tanh
+- torch.nn.modules.activation.Sigmoid
+- torch.nn.modules.conv.Conv2d
+- torch.nn.modules.batchnorm.BatchNorm2d
+- torch.nn.modules.pooling.MaxPool2d
+- torch.nn.modules.pooling.AvgPool2d
+- torch.nn.modules.pooling.AdaptiveAvgPool2d
+- torch.nn.modules.upsampling.Upsample
+- torch.nn.modules.Linear
+- torch.nn.functional.max_pool2d
+- torch.nn.functional.avg_pool2d
+- torch.nn.functional.upsample
+- torch.nn.functional.interpolate
+- torch.nn.functional.pixel_shuffle
+- torch.nn.functional.relu
+- torch.nn.functional.relu6
+- torch.nn.functional.tanh
+- torch.nn.functional.sigmoid
+- torch.add
+- torch.cat
+- torch.Tensor.view
+- torch.Tensor.reshape
+- torch.Tensor.permute
+- torch.Tensor.squeeze
+- torch.Tensor.__add__
+- torch.Tensor.__iadd__
+
+_自定义类型(详情见代码[graph.modules](linkto))：_
+
+- PrunningSampler.__name__
+- TensorSqueeze.__name__
+- TensorTranspose.__name__
+- TensorReshape.__name__
+- Interpolate.__name__
+- ElemAdd.__name__
+- Concatenate.__name__
+- PixelShuffle.__name__
+
 
 ## 4. 如何使用数学压缩器？
 
@@ -291,8 +335,13 @@ _PS：如果需要输入一些自定义的参数，可以通过两种方式：_
 
 ## 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
 
+压缩后的网络，可以保存为.pkl，或者.json，或者.vnmodel文件。由于压缩后的网络是一个ReconstructedNetwork类的对象，因此可以通过以下类的方法导出相应的格式：
 
-## x. 参考文献
+- 类方法 ReconstructedNetwork.save(pkl="./path_to_file.pkl")：可以存储为.pkl文件。.pkl可以方便python进行重新加载该网络。
+- 类方法 ReconstructedNetwork.save_to_json(file="./path_to_file.json")：可以导出为.json文件，可读性较强。
+- 类方法 ReconstructedNetwork.save_to_vnmodel(pkl="./path_to_file.vnmodel",model_base_size_hw = (input_image_height, input_image_width), model_id = 0)：可以导出为.vnmodel文件，用于Venus部署到三端。
+
+## 7. 参考文献
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
 - [[2] Zhang X, Zou J, He K, et al. Accelerating very deep convolutional networks for classification and detection[J]. IEEE transactions on pattern analysis and machine intelligence, 2015, 38(10): 1943-1955.](https://ieeexplore.ieee.org/abstract/document/7332968)
 - [[3] Lillicrap T P, Hunt J J, Pritzel A, et al. Continuous control with deep reinforcement learning (2015)[J]. arXiv preprint arXiv:1509.02971, 2016.](https://arxiv.org/abs/1509.02971)
