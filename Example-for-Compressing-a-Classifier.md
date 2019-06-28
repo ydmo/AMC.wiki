@@ -106,6 +106,144 @@ After compression completed, show the Computation(Fused-Multiply-Add) Amount and
 
 # 3. Finetune
 
+Define a Trainer for CIFAR10: 
+    
+    import torch
+    import torch.nn as nn
+    import torch.optim as optim
+    import torch.nn.functional as F
+
+    from trainer.basetrainer import *
+    from trainer.basedistiller import *
+    from utils.compressmethod import showFMLAs
+    
+    # <class CIFAR10Trainer>
+    class CIFAR10Trainer(BaseTrainer):
+        
+        # <method: __init__>
+        def __init__(self, 
+            train_loader,  val_loader,  eval_loader, 
+            network, 
+            criterion, optimizer, scheduler, 
+            epochs, 
+            device, tbx_writer, checkpoints_folder, additional_args):
+            super(CIFAR10Trainer, self).__init__(
+                train_loader = train_loader, 
+                val_loader = val_loader, 
+                eval_loader = eval_loader, 
+                network = network, 
+                criterion = criterion, 
+                optimizer = optimizer, 
+                scheduler = scheduler, 
+                epochs = epochs, 
+                device = device, 
+                tbx_writer = tbx_writer, 
+                checkpoints_folder = checkpoints_folder,
+                additional_args = additional_args
+                )
+            pass
+        # <method: __init__>
+        
+        # <method: __get_val_batch_preds__>
+        def __get_val_batch_preds__(self, batch_val_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get val predicts of network"""
+            inputs = batch_val_data[0]
+            if self._device:
+                inputs = inputs.to(self._device)
+            return self._network(inputs)
+        # <method: __get_val_batch_preds__>
+        
+        # <method: __get_val_losses__>
+        def __get_val_losses__(self, batch_preds, batch_val_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get val loss using loss function of network"""
+            batch_val_lables = batch_val_data[1]
+            if self._device:
+                batch_val_lables = batch_val_lables.to(self._device)
+            #   endif
+            loss = self._criterion(batch_preds, batch_val_lables)
+            return {'total_loss': loss}
+        # <method: __get_val_losses__>              
+        
+        # <method: __get_train_batch_preds__>
+        def __get_train_batch_preds__(self, batch_train_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get train predicts of network"""
+            inputs = batch_train_data[0]
+            if self._device:
+                inputs = inputs.to(self._device)
+            return self._network(inputs)
+        # <method: __get_train_batch_preds__>
+        
+        # <method: __get_train_losses__>
+        def __get_train_losses__(self, batch_preds, batch_train_data, *args, **kwargs):
+            """ This is method must be overload. User overload it to get training loss using loss function of network"""
+            batch_train_lables = batch_train_data[1]
+            if self._device:
+                batch_train_lables = batch_train_lables.to(self._device)
+            #   endif
+            loss = self._criterion(batch_preds, batch_train_lables)                
+            return {'total_loss': loss}
+        # <method: __get_train_losses__>
+
+        # <method: __if_stop_trainning__>
+        def __if_stop_trainning__(self, *args, **kwargs):
+            for param in self._optimizer.param_groups:
+                lr=param["lr"]
+            #   endfor
+            if lr < kwargs['stop_lr']:
+                return True
+            #   endif
+            return False
+        # <method: __if_stop_trainning__>
+
+    # <class CIFAR10Trainer>
+
+Set Criterion:
+    
+    criterion = nn.CrossEntropyLoss()
+
+Set Optimizer and Learning-Rate Scheduler:
+    
+    optimizer = optim.SGD(compressor.compressed_net.parameters(), lr=args.learning_rate, momentum=args.momentum, weight_decay=args.weight_decay)
+
+    scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, factor=0.1, threshold=1e-5, patience=args.patience, min_lr=args.stop_lr)
+
+Set a tensorboardx writer:
+    
+    tbx_writer = SummaryWriter(log_dir=finetune_checkpointfolder)
+
+New a CIFAR10Trainer object:
+
+    trainer = CIFAR10Trainer(
+        train_loader = trainloader,
+        val_loader = valloader,
+        eval_loader = None,
+        network = compressor.compressed_net,
+        criterion = criterion,
+        optimizer = optimizer,
+        scheduler = scheduler,
+        epochs = args.epochs,
+        device = device,
+        tbx_writer = tbx_writer,
+        checkpoints_folder = finetune_checkpointfolder,
+        additional_args = args
+        )
+    
+Begin training:
+
+    trainer.__run__(stop_lr = 1e-6)
+
+Get the re-trained network with best validation resoult:
+
+    retrain_net_best = trainer.__get_best_trained_network__()
+
+After compression completed, show test precision of retrained network:
+
+    test_testset(net=retrain_net_best, testloader=valloader, device=device)
+
+Save the best re-trained network into .pkl file:
+
+    retrain_net_best.save(os.path.join(finetune_checkpointfolder, "retrain_net_best.pkl"))
+
 # 4. Code Downloads
 - File [trainer.py]() shows how to define a trainer designed for training cifar-10 classifier.
 - File [compress.py]() shows how to use mathematical compressor to compress a classifier and how to re-train the compressed classifier by using the trainer above. It also shows the compress-finetune-loop iteration that may continually compress the classifier until gained a classifier which striked a balance between computation amount and precision.
