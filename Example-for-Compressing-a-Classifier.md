@@ -184,6 +184,33 @@ Define a Trainer for CIFAR10:
             return {'total_loss': loss}
         # <method: __get_train_losses__>
 
+        # <method: __eval__>
+        def __eval__(self, epoch, *args, **kwargs):
+            # if True:
+            try:
+                fmlas = showFMLAs(torch.rand(1, 3, 32, 32).to(self._device), self._network, self._device) / 1e6                    
+                precision = kwargs['eval'](net=compressor.self._network, testloader=self._valloader, device=self._device)
+                self._tbx_writer.add_scalar('Eval_Precision', precision, epoch - 1)
+                self._tbx_writer.add_scalar('Eval_fmlas / M', fmlas, epoch - 1)
+                # save params ...
+                if precision > self._best_precision:
+                    self._best_precision = precision
+                    net_sd = self._network.state_dict()
+                    for key in list(net_sd.keys()):
+                        net_sd[key] = net_sd[key].to('cpu')
+                    #   endfor
+                    state_dict = {
+                        'device': 'cpu',
+                        'net': net_sd,
+                        'precision': self._best_precision,
+                        'fmlas' : fmlas,
+                        'optimizer':self._optimizer
+                    }
+                    torch.save(state_dict, os.path.join( self._checkpoints_folder, "best_eval_checkpoint.pth.tar" ))
+            except:
+                RuntimeWarning("""error in eval at epoch {}""".format(epoch))
+        # <method: __eval__>
+
         # <method: __if_stop_trainning__>
         def __if_stop_trainning__(self, *args, **kwargs):
             for param in self._optimizer.param_groups:
@@ -230,7 +257,7 @@ New a CIFAR10Trainer object:
     
 Begin training:
 
-    trainer.__run__(stop_lr = 1e-6)
+    trainer.__run__(stop_lr = args.stop_lr, eval = test_testset)
 
 Get the re-trained network with best validation resoult:
 
