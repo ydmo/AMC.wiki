@@ -22,7 +22,7 @@ Prepare the train/val data. [_PS: Using torchvision, it’s extremely easy to lo
     valset = torchvision.datasets.CIFAR10(root=args.data_path, train=False, download=False, transform=transform_test)
     valloader = torch.utils.data.DataLoader(valset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers)
 
-Define a neural network, and load pre-train parameters.
+Define a neural network, and load pre-trained parameters.
     
     # define a network ...
     net = ResNet18() 
@@ -47,6 +47,62 @@ Define a neural network, and load pre-train parameters.
     test_testset(net=origin_net, testloader=valloader, device=device)
 
 # 2. Mathematical Compression
+
+First, new a ChannelPrunning object if the method is Channel Pruning or a LowRankDecomposition object if using Low-Rank Decomposition method: 
+
+    if compress_algorithm == 'CP':
+        # if using channel pruning algorithm ...
+        compressor = ChannelPrunning(
+            origin_net              = origin_net,                                 
+            trainloader             = trainloader,
+            valloader               = valloader,
+            trainset_ratio          = args.compress_trainset_ratio, 
+            sampled_pixels_per_img  = args.compress_sampled_pixels_per_img,
+            compress_ratio          = args.compress_ratios, 
+            checkpointfolder        = os.path.join(args.checkpoints_folder, """compress-{}""".format(compress_cnt)), 
+            device                  = device, 
+            drawgraph               = args.compress_draw_graph,
+            verbose                 = args.verbose,
+            lars_alpha_init         = args.lars_alpha_init,
+            accuracy_first          = True if args.compress_acc_thresh > 0 else False,
+            accuracy_threshold      = args.compress_acc_thresh,
+            args                    = args
+            )
+    elif compress_algorithm == 'LRD':
+        # if using low-rank decomposition algorithm ...
+        compressor = LowRankDecompostion(
+            origin_net              = origin_net, 
+            trainloader             = trainloader, 
+            valloader               = valloader,
+            trainset_ratio          = args.compress_trainset_ratio, 
+            sampled_pixels_per_img  = args.compress_sampled_pixels_per_img,
+            compress_ratio          = args.compress_ratios, 
+            checkpointfolder        = os.path.join(args.checkpoints_folder, """compress-{}""".format(compress_cnt)), 
+            device                  = device, 
+            verbose                 = args.verbose,
+            drawgraph               = args.compress_draw_graph,
+            accuracy_first          = True if args.compress_acc_thresh > 0 else False,
+            accuracy_threshold      = args.compress_acc_thresh,
+            nonlinear_case          = args.compress_nonlinear_case,
+            args                    = args
+            )
+    else:
+        RuntimeError("""Unknow compress algorithm: {}""".format(compress_algorithm))
+    # endif
+
+Then, run the compression:
+
+    # run compression
+    compressor.compress()
+
+After compression completed, show the Computation(Fused-Multiply-Add) Amount and test precision of compressed network:
+
+    # show the Computation(Fused-Multiply-Add) Amount of compressor.compressed_net
+    fmlas_compressed = showFMLAs(torch.rand((1, 3, 32, 32)).to(device), compressor.compressed_net) 
+
+    # show the test precision of compressor.compressed_net
+    test_testset(net=compressor.compressed_net, testloader=valloader, device=device)
+
 
 # 3. Finetune
 
