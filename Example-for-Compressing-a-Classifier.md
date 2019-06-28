@@ -1,7 +1,7 @@
-# COMPRESSING A CLASSIFIER
-This is an example of how to compress a classifier(for CIFAR-10). You will see how to use mathematical compressors for compressing a neural network and then finetune the compressed neural network by using a classifier trainer which designed for cifar-10 project.
+This is an example of how to compress a classifier(for CIFAR-10). 
+You will see how to use mathematical compressors for compressing a neural network and then finetune the compressed neural network by using a classifier trainer which designed for cifar-10 project.
 
-## 1. Preparations
+# 1. Preparations
 
 Prepare the train/val data. [_PS: Using torchvision, it’s extremely easy to load the train/val data of CIFAR10:_](https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html#sphx-glr-beginner-blitz-cifar10-tutorial-py)
 
@@ -39,20 +39,20 @@ Define a neural network, and load pre-train parameters.
         drawPath=os.path.join(args.checkpoints_folder, "origin_net")
         )
 
-    # show the Computation(Fuse-Multiply-Add) Amount of origin_net
+    # show the Computation(Fused-Multiply-Add) Amount of origin_net
     fmlas_origin = showFMLAs(torch.rand(1, 3, 32, 32), origin_net)
     print("""fmlas_origin: {} G""".format(fmlas_origin / 1e9))
 
     # show the test precision of origin_net
     test_testset(net=origin_net, testloader=valloader, device=device)
 
-## 2. Mathematical Compression
+# 2. Mathematical Compression
 
-## 3. Finetune
+# 3. Finetune
 
-## 4. Code Downloads
--   [trainer.py]()
--   [compress.py]()
+# 4. Code Downloads
+- File [trainer.py]() shows how to define a trainer designed for training cifar-10 classifier.
+- File [compress.py]() shows how to use mathematical compressor to compress a classifier and how to re-train the compressed classifier by using the trainer above. It also shows the compress-finetune-loop iteration that may continually compress the classifier until gained a classifier which striked a balance between computation amount and precision.
 
 
 
