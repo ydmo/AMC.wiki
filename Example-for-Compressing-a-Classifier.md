@@ -141,6 +141,7 @@ Define a Trainer for CIFAR10:
                 checkpoints_folder = checkpoints_folder,
                 additional_args = additional_args
                 )
+            self._best_precision = 0
             pass
         # <method: __init__>
         
@@ -187,9 +188,11 @@ Define a Trainer for CIFAR10:
         # <method: __eval__>
         def __eval__(self, epoch, *args, **kwargs):
             # if True:
+            # import pdb; pdb.set_trace()
             try:
                 fmlas = showFMLAs(torch.rand(1, 3, 32, 32).to(self._device), self._network, self._device) / 1e6                    
-                precision = kwargs['eval'](net=compressor.self._network, testloader=self._valloader, device=self._device)
+                precision = kwargs['eval'](net=self._network, testloader=self._eval_loader, device=self._device)
+                print("""Eval_{}_Precision: {}""".format(epoch, precision))
                 self._tbx_writer.add_scalar('Eval_Precision', precision, epoch - 1)
                 self._tbx_writer.add_scalar('Eval_fmlas / M', fmlas, epoch - 1)
                 # save params ...
@@ -243,7 +246,7 @@ New a CIFAR10Trainer object:
     trainer = CIFAR10Trainer(
         train_loader = trainloader,
         val_loader = valloader,
-        eval_loader = None,
+        eval_loader = valloader,
         network = compressor.compressed_net,
         criterion = criterion,
         optimizer = optimizer,
