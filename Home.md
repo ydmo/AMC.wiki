@@ -1,27 +1,30 @@
-# 模型自动压缩器（AMC）使用说明
+# 1. Introduction
+[Auto Model Compressor(AMC)](https://git.yy.com/moyuda/autocompress/tree/autocompress-feature-0.0.2) is a framework based on [Pytorch](https://github.com/pytorch/pytorch) for compressing neural network's computation amount(Floating-Point-Fused-Multiply-Adds)。
 
-
-## 1. 介绍
-模型自动压缩器（[Auto Model Compressor, AMC](https://git.yy.com/moyuda/autocompress/tree/autocompress-feature-0.0.2)）是基于[Pytorch](https://github.com/pytorch/pytorch)开发的，用于压缩深度神经网络计算量（浮点型乘加计算次数，Floating-Point-Fused-Multiply-Adds）的框架（[暂内部开源]()）。
-
-AMC主要由四个模块组成：数学压缩器（Mathematical Compressors），训练器（Trainer），超参数调整器（Hyper-Parameters Tuners）及实用工具集（Utils）。如下图所示：
+AMC is mainly composed of four modules：Mathematical Compressors，Trainers，Hyper-Parameters Tuners and Utils. This is shown below in image:
 <img src="./images/framework.png">
 
-- 数学压缩器（Mathematical Compressors）：是指使用数学方法对某个神经网络的卷积层进行低损压缩（减少乘加计算次数）的方法。现框架主要支持两大类型方法——通道剪枝（Channel Pruning）和低秩分解（Low-rank Decomposition）。通道剪枝是利用统计学方法分析卷积层的稀疏性，选择性地保留对卷积层计算结果影响最大的特征通道，从而减少卷积层的乘加计算次数。而低秩分解则是利用卷积层本质是矩阵运算的特点，利用矩阵分解，把一个卷积层分解为两个乘加计算次数更小的卷积层相连，从而达到减少计算量的目的。两种方法各有千秋，低秩分解能较高精度地压缩稀疏性大的卷积层，但增加了神经网络的深度，这对部署时的GPU设备并不友好。而通道剪枝能不改变原有神经网络结构的情况下，压缩神经网络的计算量，但精度却不如低秩分解高。另外，试验表明，不同应用类型的神经网络，对两种方法的敏感度也不同，需要针对性选择方法。
+- Mathematical Compressors: It's a collection of mathematical methods for low-loss compression (reducing the floating point multiplcation and addition amount) of convolutional layers of a neural network. The framework so far supports two major types of methods: Channel Pruning and Lowrank Decomposition. 
+(
+    _Note: Channel Pruning is to use statistical methods to analyze the sparsity of the convolutional layer and selectively retain the feature channels that have the greatest influence on the calculation results. Reducing the feature channels means reducing the computation amount in convolutional calculation. While Lowran Decomposition is to use matrix decomposition methods(such as SVD/GSVD) to decompose a big convolutional layer into two serial convolutional layers. Both approaches have their merits. Lowran Decomposition can compress the computation amount of a convolutional layer with smaller precision loss but increase the depth of neural network, which may not friendly to inference of GPU devices. And Channel Pruning can compress the computation amount under the condition that do not change the original structure of neural network. However, under the same compression ratio, the accuracy of channel pruning is not as high as Lowrank Decomposition.In addition, experiments show that different application types of neural networks have different sensitivity to the two methods above. Choose the best one according to the actual situations._
+)
 
-- 训练器（Trainers）：是指对压缩后的神经网络进行再次训练（或微调，Finetune）的一般实现。训练器还实现了非常多有利于训练效果的损失函数和量化训练工具。
+- Trainers: It's general implementation for retraining (finetuning) the compressed neural network. 
+(
+    _Note: In this module, there are some useful loss functions for improving the training or quantification training._
+)
 
-- 超参数调整器（Hyper-Parameters Tuners）：是指用于调整网络压缩的压速率，再训练的学习率等参数的“代理者”，可通过强化学习方法（Deep Deterministic Policy Gradient, DDPG）或遗传算法（Genetic Algorithms, GA）自动化调整上述参数，解放人频繁调参的双手。
+- Hyper-Parameters Tuners: It containts two type of "Agent"(Deep Deterministic Policy Gradient(DDPG) and Genetic Algorithms(GA)) for tuning the compress ratios of neural network. 
 
-- 实用工具集（Utils）：包含大量方便获取Pytorch神经网络图信息、计算量等有用信息的实现。包含解析Pytorch模型并生成部署框架Venus所需二进制文件的实现。包括一些基础类定义。
+- Utils: It containts a lot of useful tools(such as recording the graph of neural netowrk and converting network to .vnmodel for Venus inference). 
 
 
-## 2. 压缩大致流程
-给定有一个已训练好的原始模型，使用Utils提供的工具把模型解析成特定特定类：class ReconstructedNetwork(nn.Module)。
+# 2. Process of Model Compression 
+Given a origin model trained in pytorch, use the tools provided by Utils to parse the model into specific class(ReconstructedNetwork).
 
-- Step 1：使用数学压缩器，对原始网络（Origin Network）进行压缩，生成“压缩网络（Compressed Network）”。
+- Step 1：Compressed the origin network with a mathematical compressor to generate the "Compressed Network"。
 
-- Step 2：压缩网络提供了一个非常好的初值，使用训练器对压缩网络进行再训练，得到一个“再训练网络（Retrained Network）”
+- Step 2：The "Compressed Network" provides a very good initial parameters. Use the trainer to retrain/finetune the "Compressed Network", and get a "Retrained Network".
 
 把再训练网络作为原始网络，可以循环Step 1和Step 2进行交替迭代。最终得到一个在计算量和效果平衡的最优网络。利用Utils提供的工具，直接转换该最优到.vnmodel二进制文件，用于三端的部署。
 
@@ -29,7 +32,7 @@ AMC主要由四个模块组成：数学压缩器（Mathematical Compressors）�
 <img src="./images/flow.png">
 
 
-## 3. 如何获得一个神经网络的图信息？
+# 3. 如何获得一个神经网络的图信息？
 ReconstructedNetwork类(继承nn.Module)，核心是一个nn.ModuleDict，并有两个属性：input_nodes和layer_nodes，表示神经网络输入节点的信息，以及神经网络每一层的信息。Code-1演示了如何把一个普通的pytorch神经网络（nn.Module）转为ReconstructedNetwork类。
 
 Code-1：
@@ -94,7 +97,7 @@ _自定义类型(详情见代码[graph.modules](linkto))：_
 - PixelShuffle
 
 
-## 4. 如何使用数学压缩器？
+# 4. 如何使用数学压缩器？
 
 Code-2：
 
@@ -153,7 +156,7 @@ Code-2：
 调用compress()方法，直接压缩，压缩后的网络(torch.nn.Module)放到class.compressed_net中。
 
 
-## 5. 如何自定义训练器？
+# 5. 如何自定义训练器？
 熟悉Pytorch的用户，可以快速地自定义自己需要的训练任务。然而每个训练任务的代码，很大一部分都是重复的。例如，Pytorch神经网络的训练任务，其实是一个非常固定的过程。用户使用数学压缩器的对原始网络（Origin Network）进行压缩后，如何用尽量少的代码，简单、快速、清晰地自定义一个训练任务，用于重训练压缩网络（Compressed Network），是一个值得考究的问题。使用AMC的训练器（Trainer），可以完成上述任务。另外，AMC的训练器集成了[tensorboardx](https://github.com/lanpa/tensorboardX)的调用，方便用户实时观察和记录训练过程的数据变化。_PS:tensorboardx的使用可以参照[tensorboardx中文文档](https://tensorboardx.readthedocs.io/en/latest/tutorial_zh.html)。另外，最新版的pytorch已集成了tensorboard，但api与tensorboardx基本相同，需要改变的东西基本不变。_
 
 AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练任务，通过自定义该固定训练任务中的某些步骤，来自定义某个网络的训练。一般来说，用户设计好Pytorch的神经网络（nn.Module）后，再自定义以下几个步骤，几乎可以实现所有情况的训练任务：
@@ -333,7 +336,7 @@ _PS：如果需要输入一些自定义的参数，可以通过两种方式：_
 - 参照上述Code-3，__run__函数调用时，以格式“<参数名>=<参数值>”的方式输入参数，然后在自定义函数里（如__if_stop_trainning__函数），用“kwargs[“<参数名>”]”获得自定义参数的值。
 
 
-## 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
+# 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
 
 压缩后的网络，可以保存为.pkl，或者.json，或者.vnmodel文件。由于压缩后的网络是一个ReconstructedNetwork类的对象，因此可以通过以下类的方法导出相应的格式：
 
@@ -341,11 +344,11 @@ _PS：如果需要输入一些自定义的参数，可以通过两种方式：_
 - 类方法 ReconstructedNetwork.save_to_json(file="./path_to_file.json")：可以导出为.json文件，可读性较强。
 - 类方法 ReconstructedNetwork.save_to_vnmodel(pkl = "./path_to_file.vnmodel", model_base_size_hw = (input_image_height, input_image_width), model_id = 0)：可以导出为.vnmodel文件，用于Venus部署到三端。
 
-## 7. 参考文献
+# 7. 参考文献
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
 - [[2] Zhang X, Zou J, He K, et al. Accelerating very deep convolutional networks for classification and detection[J]. IEEE transactions on pattern analysis and machine intelligence, 2015, 38(10): 1943-1955.](https://ieeexplore.ieee.org/abstract/document/7332968)
 - [[3] Lillicrap T P, Hunt J J, Pritzel A, et al. Continuous control with deep reinforcement learning (2015)[J]. arXiv preprint arXiv:1509.02971, 2016.](https://arxiv.org/abs/1509.02971)
 - [[4] Man K F, Tang K S, Kwong S. Genetic algorithms: concepts and applications [in engineering design][J]. IEEE transactions on Industrial Electronics, 1996, 43(5): 519-534.](https://ieeexplore.ieee.org/abstract/document/538609/)
 - [[5] Hinton G, Vinyals O, Dean J. Distilling the knowledge in a neural network[J]. arXiv preprint arXiv:1503.02531, 2015.](https://arxiv.org/abs/1503.02531)
-- [[6] Chen G, Choi W, Yu X, et al. Learning efficient object detection models with knowledge distillation[C]//Advances in Neural Information Processing Systems. 2017: 742-751.](https://patents.google.com/patent/US20180268292A1/en)
+- [[6] Chen G, Choi W, Yu X, et al. Learning efficient object detection models with knowledge distillation[C]//Advances in Neural Information Processing Systems. 2017: 742-751.](https://papers.nips.cc/paper/6676-learning-efficient-object-detection-models-with-knowledge-distillation.pdf)
 - [[7] Krizhevsky A, Hinton G. Learning multiple layers of features from tiny images[R]. Technical report, University of Toronto, 2009.](https://www.cs.toronto.edu/~kriz/cifar.html)
