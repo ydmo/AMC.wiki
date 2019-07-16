@@ -351,7 +351,7 @@ The compressed netowrk(a object of class ReconstructedNetwork) can be saved into
 - [save(pkl="./path_to_file.pkl")]()：It is used to save a ReconstructedNetwork into a .pkl file.
 - [save_to_vnmodel(self, *inps, **wargs)](): It is used to export a ReconstructedNetwork to a .vnmodel. A .vnmoel file can be read by venus netloader.
 
-# 7. 参考文献
+# 7. References
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
 - [[2] Zhang X, Zou J, He K, et al. Accelerating very deep convolutional networks for classification and detection[J]. IEEE transactions on pattern analysis and machine intelligence, 2015, 38(10): 1943-1955.](https://ieeexplore.ieee.org/abstract/document/7332968)
 - [[3] Lillicrap T P, Hunt J J, Pritzel A, et al. Continuous control with deep reinforcement learning (2015)[J]. arXiv preprint arXiv:1509.02971, 2016.](https://arxiv.org/abs/1509.02971)
