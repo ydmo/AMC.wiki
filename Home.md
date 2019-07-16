@@ -1,7 +1,7 @@
 # 1. Introduction
-[Auto Model Compressor(AMC)](https://git.yy.com/moyuda/autocompress/tree/autocompress-feature-0.0.2) is a framework based on [Pytorch](https://github.com/pytorch/pytorch) for compressing neural network's computation amount(Floating-Point-Fused-Multiply-Adds)。
+[Auto Model Compressor(AMC)](https://git.yy.com/moyuda/autocompress/tree/autocompress-feature-0.0.2) is a framework based on [Pytorch](https://github.com/pytorch/pytorch) for compressing neural network's computation amount(Floating-Point-Fused-Multiply-Adds). 
 
-AMC is mainly composed of four modules：Mathematical Compressors，Trainers，Hyper-Parameters Tuners and Utils. This is shown below in image:
+AMC is mainly composed of four modules：Mathematical Compressors, Trainers, Hyper-Parameters Tuners and Utils. This is shown below in image:
 <img src="./images/framework.png">
 
 - Mathematical Compressors: It's a collection of mathematical methods for low-loss compression (reducing the floating point multiplcation and addition amount) of convolutional layers of a neural network. The framework so far supports two major types of methods: Channel Pruning and Lowrank Decomposition. 
@@ -22,7 +22,7 @@ AMC is mainly composed of four modules：Mathematical Compressors，Trainers，H
 # 2. Process of model compression 
 Given a origin model trained in pytorch, use the tools provided by Utils to parse the model into specific class(ReconstructedNetwork).
 
-- Step 1：Compressed the "Origin Network" with a mathematical compressor to generate the "Compressed Network"。
+- Step 1：Compressed the "Origin Network" with a mathematical compressor to generate the "Compressed Network". 
 
 - Step 2：The "Compressed Network" provides a very good initial parameters. Use the trainer to retrain/finetune the "Compressed Network", and get a "Retrained Network".
 
@@ -157,23 +157,20 @@ device specifies the running device of the compression and network inference;
 - __accuracy_first__ is whether the accuracy is concerned in the compression process;
 - __accuracy_threshold__ is the threadhold when the accuracy is concerned in the compression process;
 
-For Lowrank Decomposition，arugment __nonlinear_case__ means using linear mode or nonlinear mode.
+For Lowrank Decomposition, arugment __nonlinear_case__ means using linear mode or nonlinear mode.
 
-For Channel Pruning，__lars_alpha_init__ means the initial value of the penalty factor of LARS。
+For Channel Pruning, __lars_alpha_init__ means the initial value of the penalty factor of LARS. 
 
-Call the __compress()__ method，after compression completed, the compressed network was stored in class.compressed_net中。
+Call the __compress()__ method, after compression completed, the compressed network was stored in class.compressed_net中. 
 
 
-# 5. 如何自定义训练器？
-熟悉Pytorch的用户，可以快速地自定义自己需要的训练任务。然而每个训练任务的代码，很大一部分都是重复的。例如，Pytorch神经网络的训练任务，其实是一个非常固定的过程。用户使用数学压缩器的对原始网络（Origin Network）进行压缩后，如何用尽量少的代码，简单、快速、清晰地自定义一个训练任务，用于重训练压缩网络（Compressed Network），是一个值得考究的问题。使用AMC的训练器（Trainer），可以完成上述任务。另外，AMC的训练器集成了[tensorboardx](https://github.com/lanpa/tensorboardX)的调用，方便用户实时观察和记录训练过程的数据变化。_PS:tensorboardx的使用可以参照[tensorboardx中文文档](https://tensorboardx.readthedocs.io/en/latest/tutorial_zh.html)。另外，最新版的pytorch已集成了tensorboard，但api与tensorboardx基本相同，需要改变的东西基本不变。_
+# 5. How to define a customary Trainer？
+Users familiar with Pytorch can quickly customize the training tasks they need. However, the code for each training task is largely repetitive, as the neural network training task of the Pytorch is actually a very fixed process. It is a valuable question that how to use as little, fast, simple, clear code as possible to customize a training task for training a network compressed by using mathematical compressor. ACM's Trainer is borne for this. 
 
-AMC的训练器（Trainer），本质上是固化了Pytorch神经网络的训练任务，通过自定义该固定训练任务中的某些步骤，来自定义某个网络的训练。一般来说，用户设计好Pytorch的神经网络（nn.Module）后，再自定义以下几个步骤，几乎可以实现所有情况的训练任务：
-- 1）封装训练/测试用的数据与标签为torch.utils.data.DataLoader；
-- 2）封装Loss-Function为criterion(torch.nn.Module);
-- 3）如何从torch.utils.data.DataLoader的遍历枚举中获得criterion的输入。
-- 4）定义训练优化器Optimizer（nn.optim）和学习率调度器scheduler（nn.optim.lr_scheduler）。
+Also, AMC' Trainer had integrated [tensorboardx](https://github.com/lanpa/tensorboardX), which is convenient for users to observe and record the data changes during the training process in real time. 
+(_ _PS: See [tensorboardX’s documentation](https://tensorboardx.readthedocs.io/en/latest/index.html)_ _)
 
-根据上述步骤，以自定义一个分类任务训练器为例子，说明如何自定义一个训练器:
+Customize a category task trainer as an example to show how to customize a trainer:
 
 Code-3：
 
@@ -329,19 +326,23 @@ Code-3：
             )
         trainer.__run__(stop_lr = 1e-6)
 
-上述Code-3自定义了一个名为CIFAR10Trainer（继承BaseTrainer）的类，并重载（overload）了以下函数：
+The above code-3 customizes a class CIFAR10Trainer (which inherits BaseTrainer) and overloads the following functions: 
 
-- __get_val_batch_preds__： 此函数的输入参数“batch_val_data”表示valloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从batch_val_data挑选输入数据，并输入神经网络进行前向运算，最终返回计算val-loss时所需的Prediction数据。
-- __get_val_losses__：此函数的输入参数“batch_preds”表示__get_val_batch_preds__函数返回的prediction数据，而“batch_val_data”表示valloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从两个输入数据产生loss，并返回一个字典，字典必须包含一个键为‘total_loss'的loss。
-- __get_train_batch_preds__：此函数的输入参数“batch_train_data”表示，trainloader每次遍历枚举时，产生的一个batch的数据。此函数定义了如何从batch_train_data挑选输入数据，并输入神经网络进行前向运算，最终返回计算train-loss时所需的Prediction数据。
-- __get_train_losses__：此函数的输入参数“batch_preds”表示__get_train_batch_preds__函数返回的prediction数据，而“batch_train_data”表示trainloader每次遍历枚举时产生的一个batch的数据。此函数定义了如何从两个输入数据产生loss，并返回一个字典，字典必须包含一个键为‘total_loss'的loss，用于autograd机制的backward。
-- __if_stop_trainning__：此函数定义了每个epoch的结束时用于判断是否停止训练任务的判断条件。return True，表示终止训练任务，return False，则表示继续训练。
+- 口__get_val_batch_preds__口: Input argument "batch_val_data" is a batch of data produced by valloader each time it traverses the enumeration. This function defines how to select input data from batch_val_data and put it to neural network, and finally return the required Prediction data for val-loss calculation.
 
-训练时，创建一个CIFAR10Trainer对象，输入自定义的train_loader, val_loader, network, criterion, optimizer, scheduler，然后运行__run__函数，即可开始训练任务。
+- 口__get_val_losses__口：The input argument of this function "batch_preds" represents the prediction data returned by the function 口__val_batch_preds__口, and argument "batch_val_data" is a batch of data produced by valloader each time it traverses the enumeration. This function defines how to generate loss from two input data and returns a dictionary that must contain a loss with the key 'total_loss'. 
 
-_PS：如果需要输入一些自定义的参数，可以通过两种方式：_
-- 创建CIFAR10Trainer对象时，输入additional_args（一个带有自定义属性的类）
-- 参照上述Code-3，__run__函数调用时，以格式“<参数名>=<参数值>”的方式输入参数，然后在自定义函数里（如__if_stop_trainning__函数），用“kwargs[“<参数名>”]”获得自定义参数的值。
+- 口__get_train_batch_preds__口：Input argument "batch_train_data" is a batch of data produced by trainloader each time it traverses the enumeration. This function defines how to select input data from batch_train_data and put it to neural network, and finally return the required Prediction data for train-loss calculation.
+
+- 口__get_train_losses__口：The input argument of this function "batch_preds" represents the prediction data returned by the function 口__train_batch_preds__口, and argument "batch_train_data" is a batch of data produced by trainloader each time it traverses the enumeration. This function defines how to generate loss from two input data and returns a dictionary that must contain a loss with the key 'total_loss', which is used in backward calculation.
+
+- 口__if_stop_trainning__口：This function defines the judgment conditions used to determine whether to stop the training task at the end of each epoch. Return True, means stop trainning. 
+
+Create a CIFAR10Trainer object with arugments: train_loader, val_loader, network, criterion, optimizer, scheduler, and then call 口__run__口 function to start training.
+
+_PS：If you need to enter some custom arguments, you can do this in two ways：_
+- Input additional_args (a class with custom properties) when creating the CIFAR10Trainer object.
+- Refer to Code-3 above, when calling the a function, enter the arguments in format "<argument_name>=<argument_value>", and then in calling function, use "kwargs["<argument_name>"]"to obtain the argument . 
 
 
 # 6. How to export the compressed/retrained model to venus for deploying to supported platforms(Windows/Andorid/iOS/Linux)？
