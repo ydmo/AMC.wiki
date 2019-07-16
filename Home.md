@@ -19,21 +19,19 @@ AMC is mainly composed of four modules：Mathematical Compressors，Trainers，H
 - Utils: It containts a lot of useful tools(such as recording the graph of neural netowrk and converting network to .vnmodel for Venus inference). 
 
 
-# 2. Process of Model Compression 
+# 2. Process of model compression 
 Given a origin model trained in pytorch, use the tools provided by Utils to parse the model into specific class(ReconstructedNetwork).
 
-- Step 1：Compressed the origin network with a mathematical compressor to generate the "Compressed Network"。
+- Step 1：Compressed the "Origin Network" with a mathematical compressor to generate the "Compressed Network"。
 
 - Step 2：The "Compressed Network" provides a very good initial parameters. Use the trainer to retrain/finetune the "Compressed Network", and get a "Retrained Network".
 
-把再训练网络作为原始网络，可以循环Step 1和Step 2进行交替迭代。最终得到一个在计算量和效果平衡的最优网络。利用Utils提供的工具，直接转换该最优到.vnmodel二进制文件，用于三端的部署。
+Regard the "Retrained Network" as "Origin Network", then alternately iterate Step 1 and Step 2 until an optimal network with balance of computation amount and effect is obtained. And then use tool in Utils to converter the optimal network to .vnmodel file. The specific process is shown in the image below:
 
-具体流程如下图：
 <img src="./images/flow.png">
 
 
-# 3. 如何获得一个神经网络的图信息？
-ReconstructedNetwork类(继承nn.Module)，核心是一个nn.ModuleDict，并有两个属性：input_nodes和layer_nodes，表示神经网络输入节点的信息，以及神经网络每一层的信息。Code-1演示了如何把一个普通的pytorch神经网络（nn.Module）转为ReconstructedNetwork类。
+# 3. How to obtain the graph information of a neural network trained in pytorch？
 
 Code-1：
     
@@ -50,11 +48,11 @@ Code-1：
         drawPath=os.path.join('./', "origin_net")
         )
 
-如Code-1所示，只需要在网络前向过程的前后，插入CaptureBoundary，即可完成神经网络图信息的获取。reconstructed_network是一个ReconstructedNetwork类的对象。
+As Code-1 shown, the only thing you have to do is inserting CaptureBoundary before and after the network forward process. reconstructed_network is a object of class ReconstructedNetwork that stored the graph information of the origin network.
 
-__注意，现阶段支持以下类型的层（torch.nn.Module)或函数操作：__
+__Note: Following types of layer (torch. Nn.Module) or function operations are supported at this stage：__
 
-_pythorch原生：_
+_Protogenetic types in pythorch：_
 
 - torch.nn.modules.activation.ReLU
 - torch.nn.modules.activation.ReLU6
@@ -85,7 +83,7 @@ _pythorch原生：_
 - torch.Tensor.\__add__
 - torch.Tensor.\__iadd__
 
-_自定义类型(详情见代码[graph.modules](linkto))：_
+_Custom types(see [graph/modules.py](linkto))：_
 
 - PrunningSampler
 - TensorSqueeze
@@ -97,7 +95,7 @@ _自定义类型(详情见代码[graph.modules](linkto))：_
 - PixelShuffle
 
 
-# 4. 如何使用数学压缩器？
+# 4. How to use the mathematical compressors？
 
 Code-2：
 
@@ -147,13 +145,23 @@ Code-2：
     compressed_net = ca.compressed_net
  
 
-如Code-2所示，初始化compressor的输入，origin_net(torch.nn.Module)是原始网络，trainloader(torch.utils.data.DataLoader)装载训练net的train数据，valloader(torch.utils.data.DataLoader)是测试net的test数据，trainset_ratio是压缩使用的训练数据的比例，compress_ratio是每一个卷积层压缩的计算量的比例，sampled_pixels_per_img是每层卷积层输入数据采样的像素数量，checkpointfolder是输出数据的目录，device指定原始网络和压缩网络所在的设备，accuracy_first是压缩过程中是否关注精度，accuracy_threshold代表关注精度的阈值。
+As Code-2 shown above:
+- __origin_net__ is a torch.nn.Module, is origin network; 
+- __trainloader__ is a torch.utils.data.DataLoader that stored the train data for training net; 
+- __valloader__ and testloader are torch.utils.data.DataLoader that stored the val/test data for validating the training net; 
+- __trainset_ratio__ is the proportion of training data used in compression;
+- __compress_ratio__ is the compress ratios of each convolutional layer in network; 
+- __sampled_pixels_per_img__ is the number of pixels sampled from input data of each convolution layer;
+- __checkpointfolder__ is  a directory for output data;
+device specifies the running device of the compression and network inference;
+- __accuracy_first__ is whether the accuracy is concerned in the compression process;
+- __accuracy_threshold__ is the threadhold when the accuracy is concerned in the compression process;
 
-对于低秩分解，nonlinear_case参数代表使用线性模式还是非线性模式。
+For Lowrank Decomposition，arugment __nonlinear_case__ means using linear mode or nonlinear mode.
 
-对于通道剪枝，lars_alpha_init代表LARS解LASSO问题时的惩罚因子的初值。
+For Channel Pruning，__lars_alpha_init__ means the initial value of the penalty factor of LARS。
 
-调用compress()方法，直接压缩，压缩后的网络(torch.nn.Module)放到class.compressed_net中。
+Call the __compress()__ method，after compression completed, the compressed network was stored in class.compressed_net中。
 
 
 # 5. 如何自定义训练器？
@@ -336,13 +344,12 @@ _PS：如果需要输入一些自定义的参数，可以通过两种方式：_
 - 参照上述Code-3，__run__函数调用时，以格式“<参数名>=<参数值>”的方式输入参数，然后在自定义函数里（如__if_stop_trainning__函数），用“kwargs[“<参数名>”]”获得自定义参数的值。
 
 
-# 6. 如何导出压缩后的模型，或使用Venus部署到三端（Windows/Andoird/iOS）？
+# 6. How to export the compressed/retrained model to venus for deploying to supported platforms(Windows/Andorid/iOS/Linux)？
 
-压缩后的网络，可以保存为.pkl，或者.json，或者.vnmodel文件。由于压缩后的网络是一个ReconstructedNetwork类的对象，因此可以通过以下类的方法导出相应的格式：
+The compressed netowrk(a object of class ReconstructedNetwork) can be saved into a .pkl file and .vnmodel file. You can do this by using these methods of class ReconstructedNetwork below:
 
-- 类方法 ReconstructedNetwork.save(pkl="./path_to_file.pkl")：可以存储为.pkl文件。.pkl可以方便python进行重新加载该网络。
-- 类方法 ReconstructedNetwork.save_to_json(file="./path_to_file.json")：可以导出为.json文件，可读性较强。
-- 类方法 ReconstructedNetwork.save_to_vnmodel(pkl = "./path_to_file.vnmodel", model_base_size_hw = (input_image_height, input_image_width), model_id = 0)：可以导出为.vnmodel文件，用于Venus部署到三端。
+- [save(pkl="./path_to_file.pkl")]()：It is used to save a ReconstructedNetwork into a .pkl file.
+- [save_to_vnmodel(self, *inps, **wargs)](): It is used to export a ReconstructedNetwork to a .vnmodel. A .vnmoel file can be read by venus netloader.
 
 # 7. 参考文献
 - [[1] He Y, Zhang X, Sun J. Channel pruning for accelerating very deep neural networks[C]//Proceedings of the IEEE International Conference on Computer Vision. 2017: 1389-1397.](http://openaccess.thecvf.com/content_ICCV_2017/papers/He_Channel_Pruning_for_ICCV_2017_paper.pdf)
